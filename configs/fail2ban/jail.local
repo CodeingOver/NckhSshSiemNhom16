@@ -1,0 +1,14 @@
+# Cấu hình Fail2ban bảo vệ cổng SSH quản trị thực (TCP 2222)
+# Lưu tại /etc/fail2ban/jail.local
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 192.168.10.0/24
+bantime  = 1800
+findtime = 600
+maxretry = 5
+backend  = systemd
+
+[sshd]
+enabled  = true
+port     = 2222
+logpath  = /var/log/auth.log
+maxretry = 4

@@ -1,0 +1,13 @@
+# Cấu hình tăng cứng OpenSSH theo tinh thần Zero Trust (NIST SP 800-207)
+# Áp dụng tại /etc/ssh/sshd_config trên máy chủ phòng thí nghiệm đích
+Port 2222
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication yes
+ChallengeResponseAuthentication yes
+UsePAM yes
+AuthenticationMethods publickey,keyboard-interactive
+MaxAuthTries 3
+LoginGraceTime 30

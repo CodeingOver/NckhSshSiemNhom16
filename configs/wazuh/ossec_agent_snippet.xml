@@ -1,0 +1,23 @@
+<!-- Cấu hình Wazuh Agent (/var/ossec/etc/ossec.conf) trên máy chủ đích -->
+<ossec_config>
+  <!-- Trỏ về địa chỉ IP của Wazuh Manager -->
+  <client>
+    <server>
+      <address>192.168.10.10</address>
+      <port>1514</port>
+      <protocol>tcp</protocol>
+    </server>
+  </client>
+
+  <!-- Theo dõi nhật ký JSON của Cowrie Honeypot -->
+  <localfile>
+    <log_format>json</log_format>
+    <location>/opt/cowrie/var/log/cowrie/cowrie.json</location>
+  </localfile>
+
+  <!-- Theo dõi nhật ký xác thực hệ thống thực -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+</ossec_config>

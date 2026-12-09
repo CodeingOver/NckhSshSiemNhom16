@@ -1,0 +1,22 @@
+services:
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: cowrie_honeypot
+    restart: always
+    volumes:
+      - /opt/cowrie/var/log/cowrie:/cowrie/cowrie-git/var/log/cowrie
+      - /opt/cowrie/var/lib/cowrie:/cowrie/cowrie-git/var/lib/cowrie
+    networks:
+      honeypot_isolated_net:
+        ipv4_address: 172.28.0.10
+    read_only: false
+    cap_drop:
+      - ALL
+
+networks:
+  honeypot_isolated_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+          gateway: 172.28.0.1
