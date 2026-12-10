@@ -1,0 +1,8 @@
+{"eventid":"cowrie.session.connect","src_ip":"203.0.113.10","session":"sess01","timestamp":"2026-11-30T08:00:00Z"}
+{"eventid":"cowrie.login.failed","src_ip":"203.0.113.10","session":"sess01","username":"root","password":"123456","timestamp":"2026-11-30T08:00:05Z"}
+{"eventid":"cowrie.login.success","src_ip":"203.0.113.10","session":"sess01","username":"root","password":"123","timestamp":"2026-11-30T08:00:10Z"}
+{"eventid":"cowrie.command.input","src_ip":"203.0.113.10","session":"sess01","input":"uname -s -v -n -r -m","timestamp":"2026-11-30T08:00:15Z"}
+{"eventid":"cowrie.command.input","src_ip":"203.0.113.10","session":"sess01","input":"./filter","timestamp":"2026-11-30T08:00:20Z"}
+{"eventid":"cowrie.direct-tcpip.request","src_ip":"198.51.100.25","session":"sess02","dst_ip":"192.0.2.25","dst_port":25,"timestamp":"2026-12-01T09:15:00Z"}
+{"eventid":"cowrie.session.file_download","src_ip":"198.51.100.25","session":"sess02","url":"http://example.invalid/bot.sh","shasum":"deadbeef1234567890","outfile":"var/lib/cowrie/downloads/deadbeef","timestamp":"2026-12-01T09:15:30Z"}
+{invalid json line to verify resilience}

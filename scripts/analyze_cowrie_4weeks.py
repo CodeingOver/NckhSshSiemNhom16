@@ -3,7 +3,7 @@
 """Kịch bản thống kê tự động dữ liệu từ Cowrie Honeypot (Sản phẩm b).
 
 Cách chạy:
-    python3 scripts/analyze_cowrie_4weeks.py "/opt/cowrie/var/log/cowrie/cowrie.json*"
+    python3 scripts/analyze_cowrie_4weeks.py "tests/fixtures/sample_cowrie.json"
 """
 
 from collections import Counter, defaultdict
@@ -11,20 +11,30 @@ from datetime import datetime
 import glob
 import json
 import sys
+from typing import Any
 
 
-def parse_logs(file_pattern: str) -> None:
-  total_sessions = set()
+def mask_ip(ip: str) -> str:
+  """Ẩn danh octet cuối của địa chỉ IPv4 để bảo vệ quyền riêng tư khi báo cáo."""
+  parts = ip.split(".")
+  if len(parts) == 4:
+    return ".".join(parts[:3] + ["xxx"])
+  return ip
+
+
+def collect_metrics(file_pattern: str) -> dict[str, Any]:
+  """Đọc các tệp nhật ký Cowrie JSON khớp mẫu và trả về thống kê có cấu trúc."""
+  total_sessions: set[str] = set()
   failed_logins = 0
   success_logins = 0
-  unique_ips = set()
-  ip_counter = Counter()
-  user_counter = Counter()
-  pass_counter = Counter()
-  cmd_counter = Counter()
-  proxy_targets = Counter()
-  downloads = []
-  weekly_stats = defaultdict(
+  unique_ips: set[str] = set()
+  ip_counter: Counter[str] = Counter()
+  user_counter: Counter[str] = Counter()
+  pass_counter: Counter[str] = Counter()
+  cmd_counter: Counter[str] = Counter()
+  proxy_targets: Counter[str] = Counter()
+  downloads: list[dict[str, Any]] = []
+  weekly_stats: dict[str, dict[str, Any]] = defaultdict(
       lambda: {
           "sessions": set(),
           "failed": 0,
@@ -94,6 +104,26 @@ def parse_logs(file_pattern: str) -> None:
               "src_ip": src_ip,
           })
 
+  return {
+      "total_sessions": total_sessions,
+      "failed_logins": failed_logins,
+      "success_logins": success_logins,
+      "unique_ips": unique_ips,
+      "ip_counter": ip_counter,
+      "user_counter": user_counter,
+      "pass_counter": pass_counter,
+      "cmd_counter": cmd_counter,
+      "proxy_targets": proxy_targets,
+      "downloads": downloads,
+      "weekly_stats": dict(weekly_stats),
+  }
+
+
+def parse_logs(file_pattern: str) -> dict[str, Any]:
+  """Phân tích và in báo cáo thống kê ra màn hình chuẩn."""
+  metrics = collect_metrics(file_pattern)
+  weekly_stats = metrics["weekly_stats"]
+
   print("=" * 75)
   print("1. BẢNG THỐNG KÊ TỔNG QUAN THEO TUẦN QUAN SÁT")
   print("=" * 75)
@@ -109,44 +139,45 @@ def parse_logs(file_pattern: str) -> None:
     )
   print("-" * 75)
   print(
-      f"{'TOÀN KỲ (TỔNG)':<22} | {len(total_sessions):>10} |"
-      f" {failed_logins:>10} | {success_logins:>10} | {len(downloads):>8} |"
-      f" {len(unique_ips):>11}"
+      f"{'TOÀN KỲ (TỔNG)':<22} | {len(metrics['total_sessions']):>10} |"
+      f" {metrics['failed_logins']:>10} | {metrics['success_logins']:>10} |"
+      f" {len(metrics['downloads']):>8} | {len(metrics['unique_ips']):>11}"
   )
 
   print("\n2. TOP 10 TÀI KHOẢN (USERNAME) BỊ DÒ NHIỀU NHẤT:")
-  for u, c in user_counter.most_common(10):
+  for u, c in metrics["user_counter"].most_common(10):
     print(f"  - {u or '<rỗng>'}: {c} lượt")
 
   print("\n3. TOP 10 MẬT KHẨU (PASSWORD) BỊ THỬ NHIỀU NHẤT:")
-  for p, c in pass_counter.most_common(10):
+  for p, c in metrics["pass_counter"].most_common(10):
     print(f"  - {p or '<rỗng>'}: {c} lượt")
 
   print("\n4. TOP 10 ĐỊA CHỈ IP NGUỒN TẤN CÔNG NHIỀU NHẤT (ĐÃ ẨN DANH OCTET CUỐI):")
-  for ip, c in ip_counter.most_common(10):
-    masked_ip = ".".join(ip.split(".")[:3] + ["xxx"]) if "." in ip else ip
-    print(f"  - {masked_ip}: {c} sự kiện")
+  for ip, c in metrics["ip_counter"].most_common(10):
+    print(f"  - {mask_ip(ip)}: {c} sự kiện")
 
   print("\n5. TOP 10 LỆNH HẬU KHAI THÁC (POST-EXPLOITATION COMMANDS):")
-  for cmd, c in cmd_counter.most_common(10):
+  for cmd, c in metrics["cmd_counter"].most_common(10):
     print(f"  - [{c} lần] {cmd[:80]}")
 
   print("\n6. TOP 10 ĐÍCH SSH PROXY / SMTP BỊ CHẶN:")
-  for target, c in proxy_targets.most_common(10):
+  for target, c in metrics["proxy_targets"].most_common(10):
     print(f"  - {target}: {c} lượt")
 
-  print(f"\n7. MẪU TỆP ĐỘC HẠI THU GIỮ ({len(downloads)} lượt tải):")
+  print(f"\n7. MẪU TỆP ĐỘC HẠI THU GIỮ ({len(metrics['downloads'])} lượt tải):")
   seen_hashes = set()
-  for d in downloads:
+  for d in metrics["downloads"]:
     if d["shasum"] and d["shasum"] not in seen_hashes:
       seen_hashes.add(d["shasum"])
       print(f"  - SHA256: {d['shasum']} | Nguồn: {d['url']}")
+
+  return metrics
 
 
 if __name__ == "__main__":
   pattern = (
       sys.argv[1]
       if len(sys.argv) > 1
-      else "/opt/cowrie/var/log/cowrie/cowrie.json*"
+      else "tests/fixtures/sample_cowrie.json"
   )
   parse_logs(pattern)
