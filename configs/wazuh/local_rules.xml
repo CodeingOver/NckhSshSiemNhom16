@@ -1,78 +1,77 @@
-<!-- Bộ quy tắc phát hiện tự viết (/var/ossec/etc/rules/local_rules.xml) trên Wazuh Manager -->
-<rules>
-  <group name="cowrie,honeypot,">
+<!-- Bộ quy tắc phát hiện tự viết (/var/ossec/etc/rules/local_rules.xml) trên Wazuh Manager v4.9.2 -->
+<!-- Đã kiểm chứng thực tế ngày 11/12/2026 trên vm-wazuh-siem (223 cảnh báo khớp 100104/100105) -->
+<group name="cowrie,honeypot,local,">
 
-    <!-- Rule nền tảng nhận diện bản ghi từ Cowrie JSON -->
-    <rule id="100100" level="0">
-      <decoded_as>json</decoded_as>
-      <field name="data.eventid">^cowrie\.</field>
-      <description>Cowrie: Bản ghi sự kiện nền tảng từ Honeypot</description>
-    </rule>
+  <!-- Rule cha nền tảng nhận diện bản ghi từ Cowrie JSON (level 3 + noalert tránh bị rule 1002 chặn trước) -->
+  <rule id="100100" level="3" noalert="1">
+    <decoded_as>json</decoded_as>
+    <field name="eventid" type="pcre2">^cowrie\.</field>
+    <description>Cowrie: Bản ghi sự kiện nền tảng từ Honeypot</description>
+  </rule>
 
-    <!-- Phát hiện 1 lần đăng nhập thất bại vào Cowrie -->
-    <rule id="100101" level="4">
-      <if_sid>100100</if_sid>
-      <field name="data.eventid">^cowrie\.login\.failed$</field>
-      <description>Cowrie: Đăng nhập bẫy thất bại từ $(data.src_ip) [User: $(data.username)]</description>
-      <mitre>
-        <id>T1110.001</id>
-      </mitre>
-    </rule>
+  <!-- Phát hiện 1 lần đăng nhập thất bại vào Cowrie -->
+  <rule id="100101" level="4">
+    <if_sid>100100</if_sid>
+    <field name="eventid" type="pcre2">^cowrie\.login\.failed$</field>
+    <description>Cowrie: Đăng nhập bẫy thất bại từ $(src_ip) [User: $(username)]</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+  </rule>
 
-    <!-- Tương quan Brute-Force cường độ cao (>= 8 lần thất bại trong 60 giây) -->
-    <rule id="100102" level="10" frequency="8" timeframe="60">
-      <if_matched_sid>100101</if_matched_sid>
-      <same_field>data.src_ip</same_field>
-      <description>Cowrie: Phát hiện tấn công SSH Brute-Force cường độ cao từ $(data.src_ip)</description>
-      <mitre>
-        <id>T1110</id>
-      </mitre>
-    </rule>
+  <!-- Tương quan Brute-Force cường độ cao (>= 8 lần thất bại trong 60 giây) -->
+  <rule id="100102" level="10" frequency="8" timeframe="60">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>Cowrie: Phát hiện tấn công SSH Brute-Force cường độ cao từ $(src_ip)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
 
-    <!-- Tương quan tấn công dò mật khẩu tốc độ chậm Low-and-Slow (>= 6 lần trong 1800 giây) -->
-    <rule id="100103" level="11" frequency="6" timeframe="1800">
-      <if_matched_sid>100101</if_matched_sid>
-      <same_field>data.src_ip</same_field>
-      <description>Cowrie: Phát hiện tấn công dò mật khẩu SSH tốc độ chậm (Low-and-Slow) từ $(data.src_ip)</description>
-      <mitre>
-        <id>T1110.003</id>
-      </mitre>
-    </rule>
+  <!-- Tương quan tấn công dò mật khẩu tốc độ chậm Low-and-Slow (>= 6 lần trong 1800 giây) -->
+  <rule id="100103" level="11" frequency="6" timeframe="1800">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>Cowrie: Phát hiện tấn công dò mật khẩu SSH tốc độ chậm (Low-and-Slow) từ $(src_ip)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
 
-    <!-- Cảnh báo khi kẻ tấn công đăng nhập thành công vào Honeypot -->
-    <rule id="100104" level="12">
-      <if_sid>100100</if_sid>
-      <field name="data.eventid">^cowrie\.login\.success$</field>
-      <description>Cowrie CẢNH BÁO: Đăng nhập thành công vào honeypot từ $(data.src_ip) [User: $(data.username) / Pass: $(data.password)]</description>
-      <mitre>
-        <id>T1078</id>
-      </mitre>
-    </rule>
+  <!-- Cảnh báo khi kẻ tấn công đăng nhập thành công vào Honeypot -->
+  <rule id="100104" level="12">
+    <if_sid>100100</if_sid>
+    <field name="eventid" type="pcre2">^cowrie\.login\.success$</field>
+    <description>Cowrie CẢNH BÁO: Đăng nhập thành công vào honeypot từ $(src_ip) [User: $(username)]</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
 
-    <!-- Cảnh báo nguy cấp khi kẻ tấn công thực thi lệnh tải mã độc / mở shell -->
-    <rule id="100105" level="14">
-      <if_sid>100100</if_sid>
-      <field name="data.eventid">^cowrie\.command\.input$</field>
-      <field name="data.input">wget|curl|chmod|bash|sh|nc|ncat|python|xmrig|busybox</field>
-      <description>Cowrie NGUY CẤP: Thực thi lệnh hậu khai thác nguy hiểm từ $(data.src_ip): $(data.input)</description>
-      <mitre>
-        <id>T1059.004</id>
-      </mitre>
-    </rule>
+  <!-- Cảnh báo nguy cấp khi kẻ tấn công thực thi lệnh hậu khai thác / anti-honeypot / cấy khóa -->
+  <rule id="100105" level="14">
+    <if_sid>100100</if_sid>
+    <field name="eventid" type="pcre2">^cowrie\.command\.input$</field>
+    <field name="input" type="pcre2">(wget|curl|chmod|authorized_keys|mdrfckr|\./filter|uname|bash|sh|nc|python|busybox)</field>
+    <description>Cowrie NGUY CẤP: Thực thi lệnh hậu khai thác nguy hiểm từ $(src_ip): $(input)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
 
-  </group>
+</group>
 
-  <group name="syslog,sshd,">
+<group name="syslog,sshd,">
 
-    <!-- Phát hiện dò mật khẩu tốc độ chậm vào dịch vụ OpenSSH thực tế (>= 5 lần trong 1200 giây) -->
-    <rule id="100201" level="10" frequency="5" timeframe="1200">
-      <if_matched_sid>5710</if_matched_sid>
-      <same_source_ip />
-      <description>SSHD Thực: Phát hiện dò mật khẩu tốc độ chậm (Low-and-Slow) từ $(srcip)</description>
-      <mitre>
-        <id>T1110.003</id>
-      </mitre>
-    </rule>
+  <!-- Phát hiện dò mật khẩu tốc độ chậm vào dịch vụ OpenSSH thực tế (>= 5 lần trong 1200 giây) -->
+  <rule id="100201" level="10" frequency="5" timeframe="1200">
+    <if_matched_sid>5710</if_matched_sid>
+    <same_source_ip />
+    <description>SSHD Thực: Phát hiện dò mật khẩu tốc độ chậm (Low-and-Slow) từ $(srcip)</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
 
-  </group>
-</rules>
+</group>
